@@ -30,7 +30,7 @@
       ]
     },
         {
-      "name": "Xrechnung",
+      "name": "XRechnung",
       "formats": [
         { "name": "Invoice", "docUrl": "https://github.com/Mascot-International/integration-docs/tree/main/docs/XML/UBL/Xrechnung", "connections": ["SFTP","EMAIL","PeppolNetwork"] }
       ]
