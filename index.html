@@ -123,6 +123,59 @@
     color: #555; 
     margin-left: 5px; 
   }
+  /* Integration request sections */
+.integration-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.integration-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-left: 4px solid #339af0;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.integration-section h2 {
+  margin: 0 0 10px 0;
+  font-size: 1.3em;
+}
+
+.integration-section p {
+  color: #555;
+  line-height: 1.5;
+  margin: 0 0 20px 0;
+}
+
+.integration-request-button {
+  display: inline-block;
+  margin-top: auto;
+  padding: 12px 20px;
+  background: #339af0;
+  color: #fff;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 1em;
+}
+
+.integration-request-button:hover {
+  background: #1c7ed6;
+  text-decoration: none;
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+  .integration-sections {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
@@ -131,10 +184,51 @@
   <img src="images/mascot-logo.png" alt="Mascot Logo">
   <h1>Mascot Integrations Catalog</h1>
 </header>
+  <p style="color: #555; line-height: 1.5;">
+  Explore our supported integration formats,
+  technical documentation and connection options.
+</p>
+
+<div class="integration-sections">
+
+  <!-- International integrations -->
+  <section class="integration-section" lang="en">
+
+    <h2>🌐 International Integrations</h2>
+
+    <p>
+      Request an integration with MASCOT using
+      our supported formats and connection methods.
+    </p>
+
+    <a class="integration-request-button"
+       href="contact.html">
+      Request Integration
+    </a>
+
+  </section>
+
+  <!-- German electronic invoicing -->
+  <section class="integration-section" lang="de">
+
+    <h2>🇩🇪 E-Rechnung – Deutschland</h2>
+
+    <p>
+      Beantragen Sie den Empfang elektronischer
+      Rechnungen über ZUGFeRD, XRechnung oder Peppol.
+    </p>
+
+    <a class="integration-request-button"
+       href="contact-de.html">
+      E-Rechnung beantragen
+    </a>
+
+  </section>
+
+</div>
 
 <input type="text" id="searchInput" placeholder="Search categories or formats...">
 <div id="catalog"></div>
-<a id="requestButton" href="contact.html">Request Integration</a>
 <script>
 let catalogData = {};
 
