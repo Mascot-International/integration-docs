@@ -7,16 +7,16 @@ It includes **header**, **order line**, and **dropshipment** objects, as well as
 
 ## Table of Contents
 1. [Rules](#Rules)
-2. [Data-Types](#Data-Types)
-3. [Header Object](#Header Object)
-4. [Order Line Object](#Order Line Object)
-5. [Dropshipment Orders (ZE)](#Dropshipment Orders (ZE))
-6. [Delivery Types Explained](#Delivery Types Explained)
-7. [API Payload Structure](#API Payload Structure)
-8. [Example Payload Standard Order](#Example Payload Standard Order)
-9. [Example Payload DeliveryByAddress Order](#Example Payload DeliveryByAddress Order)
-10. [Example Payload DeliveryByNumber Order](#Example Payload DeliveryByNumber Order)
-11. [Example Payload Dropshipment Order](#Example Payload Dropshipment Order)
+2. [Data Types](#Data-Types)
+3. [Header Object](#Header-Object)
+4. [Order Line Object](#Order-Line-Object)
+5. [Dropshipment Orders (ZE)](#Dropshipment-Orders-(ZE))
+6. [Delivery Types Explained](#Delivery-Types-Explained)
+7. [API Payload Structure](#API-Payload-Structure)
+8. [Example Payload Standard Order](#Example-Payload-Standard-Order)
+9. [Example Payload DeliveryByAddress Order](#Example-Payload-DeliveryByAddress-Order)
+10. [Example Payload DeliveryByNumber Order](#Example-Payload-DeliveryByNumber-Order)
+11. [Example Payload Dropshipment Order](#Example-Payload-Dropshipment-Order)
 
 ---
 
