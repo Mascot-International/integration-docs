@@ -22,6 +22,7 @@ export default async function handler(req, res) {
   formatType,
   messages,
   connection,
+  customfield_11220,
   customfield_10222,
   customfield_10299,
   customfield_10244,
@@ -70,6 +71,10 @@ export default async function handler(req, res) {
       },
       issuetype: { name: process.env.JIRA_ISSUE_TYPE || "LOB_MAP" },
       labels: ['api-created'],
+      customfield_11220:
+          customfield_11220 === 'True'
+              ? [{ value: 'True' }]
+              : [],
       customfield_10220: company,
       customfield_10218: `${name} - ${email}`,
       customfield_10228: { value: "Not Started" },
