@@ -6,7 +6,7 @@ It includes **header**, **order line**, and **dropshipment** objects, as well as
 ---
 
 ## Table of Contents
-1. Rules
+1. [Rules](#Rules)
 2. Data Types
 3. Header Object
 4. Order Line Object
@@ -92,7 +92,7 @@ When `Ordertype = ZE`, the `Dropshipment` object is **mandatory** and overrides 
 
 | Fieldname | Type | Rule | Description | Example |
 |---------|------|------|------------|---------|
-| `DeliveryType` | String (max 3) | **M** | `Z00` = Company address, `Z01` = Private address. | `"Z00"` |
+| `DeliveryType` | String (max 3) | **M** | `Z00` = Company address, `Z01` = Private address. | `"Z01"` |
 | `DepositLocation` | String (max 30) | **O** | Delivery deposit location. | `"Warehouse 1"` |
 | `Name` | String (max 60) | **M** | Recipient name. | `"Jane Smith"` |
 | `Street` | String (max 30) | **M** | Delivery street. | `"456 Delivery Rd"` |
@@ -141,7 +141,84 @@ When `Ordertype = ZE`, the `Dropshipment` object is **mandatory** and overrides 
 
 ---
 
-## Example Payload
+## Example Payload Standard Order
+
+```json
+{
+  "Header": {
+    "Ordertype": "ZI",
+    "BuyerID": "1234567890123",
+    "PreferredDeliveryDate": "2025-08-20",
+    "OrderReference": "ORD1234567890",
+    "IssueEmail": "customer@example.com",
+   },
+  "OrderLine": [
+   {
+      "BuyersLineNumber": "01",
+      "BuyersLineReference": "LINEREF",
+      "SuppliersEANCode": "1234567890123",
+      "SuppliersMaterialNumber": "MAT12345",
+      "ProductDescription": "Example Product 1",
+      "Quantity": 10
+   },
+   {
+      "BuyersLineNumber": "02",
+      "BuyersLineReference": "LINEREF",
+      "SuppliersEANCode": "1234567890124",
+      "SuppliersMaterialNumber": "MAT12346",
+      "ProductDescription": "Example Product 2",
+      "Quantity": 5
+   }
+   ]
+}
+```
+
+---
+
+## Example Payload DeliveryByAddress Order
+
+```json
+{
+  "Header": {
+    "Ordertype": "ZI",
+    "BuyerID": "1234567890123",
+    "PreferredDeliveryDate": "2025-08-20",
+    "OrderReference": "ORD1234567890",
+    "IssueEmail": "customer@example.com",
+    "NonStandardDelivery": {
+      "DeliveryByAddress": {
+        "Name": "John Doe",
+        "Address": "123 Example St",
+        "CountryCode": "DK",
+        "PostCode": "1000",
+        "City": "Copenhagen"
+      }
+    }
+  },
+   "OrderLine": [
+   {
+      "BuyersLineNumber": "01",
+      "BuyersLineReference": "LINEREF",
+      "SuppliersEANCode": "1234567890123",
+      "SuppliersMaterialNumber": "MAT12345",
+      "ProductDescription": "Example Product 1",
+      "Quantity": 10
+   },
+   {
+      "BuyersLineNumber": "02",
+      "BuyersLineReference": "LINEREF",
+      "SuppliersEANCode": "1234567890124",
+      "SuppliersMaterialNumber": "MAT12346",
+      "ProductDescription": "Example Product 2",
+      "Quantity": 5
+   }
+   ]
+}
+```
+
+---
+
+## Example Payload DeliveryByNumber Order
 
 ```json
 {
@@ -153,24 +230,73 @@ When `Ordertype = ZE`, the `Dropshipment` object is **mandatory** and overrides 
     "IssueEmail": "customer@example.com",
     "NonStandardDelivery": {
       "DeliveryByNumber": "9876543210123",
-      "DeliveryByAddress": {
-        "Name": "John Doe",
-        "Address": "123 Example St",
-        "CountryCode": "DK",
-        "PostCode": "1000",
-        "City": "Copenhagen"
       }
-    }
   },
-  "OrderLine": [
-    {
-      "BuyersLineReference": "LINE001",
+   "OrderLine": [
+   {
+      "BuyersLineNumber": "01",
+      "BuyersLineReference": "LINEREF",
       "SuppliersEANCode": "1234567890123",
       "SuppliersMaterialNumber": "MAT12345",
       "ProductDescription": "Example Product 1",
       "Quantity": 10
-    }
-  ]
+   },
+   {
+      "BuyersLineNumber": "02",
+      "BuyersLineReference": "LINEREF",
+      "SuppliersEANCode": "1234567890124",
+      "SuppliersMaterialNumber": "MAT12346",
+      "ProductDescription": "Example Product 2",
+      "Quantity": 5
+   }
+   ]
 }
 ```
 
+---
+
+## Example Payload Dropshipment Order
+
+```json
+{
+  "Header": {
+    "Ordertype": "ZE",
+    "BuyerID": "1234567890123",
+    "PreferredDeliveryDate": "2025-08-20",
+    "OrderReference": "ORD1234567890",
+    "IssueEmail": "customer@example.com",
+      },
+   "OrderLine": [
+   {
+      "BuyersLineNumber": "01",
+      "BuyersLineReference": "LINEREF",
+      "SuppliersEANCode": "1234567890123",
+      "SuppliersMaterialNumber": "MAT12345",
+      "ProductDescription": "Example Product 1",
+      "Quantity": 10
+   },
+   {
+      "BuyersLineNumber": "02",
+      "BuyersLineReference": "LINEREF",
+      "SuppliersEANCode": "1234567890124",
+      "SuppliersMaterialNumber": "MAT12346",
+      "ProductDescription": "Example Product 2",
+      "Quantity": 5
+   }.
+   ]
+      "Dropshipment": {
+      "DeliveryType": "Z01",
+      "DepositLocation": "Warehouse 1",
+      "Name": "Jane Smith",
+      "Street": "456 Delivery Rd",
+      "PostCode": "2000",
+      "City": "Aarhus",
+      "CountryCode": "DK",
+         "ShippingNotification": {
+         "EmailAddress": "notify@example.com",
+         "PhonePrefix": "+45",
+         "PhoneNumber": "12345678"
+   }
+}
+}
+```
