@@ -7,7 +7,7 @@ It includes **header**, **order line**, and **dropshipment** objects, as well as
 
 ## Table of Contents
 1. [Rules](#Rules)
-2. [Data Types](#Data Types)
+2. [Data-Types](#Data-Types)
 3. [Header Object](#Header Object)
 4. [Order Line Object](#Order Line Object)
 5. [Dropshipment Orders (ZE)](#Dropshipment Orders (ZE))
