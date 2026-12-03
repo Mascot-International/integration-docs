@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Rechnung beantragen – MASCOT</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+  header { display: flex; align-items: center; margin-bottom: 20px; }
+  header img { height: 60px; margin-right: 15px; }
+  h1 { margin: 0; }
+  form { background: #fff; padding: 20px; border-radius: 8px; max-width: 600px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+  label { display: block; margin-top: 15px; font-weight: bold; }
+  select, input, textarea { box-sizing: border-box; width: 100%; padding: 8px; margin-top: 5px; border-radius: 6px; border: 1px solid #ccc; }
+  .checkbox-group { margin-top: 10px; }
+  .checkbox-group div { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #f5f5f5; border-radius: 6px; margin-top: 4px; }
+  .checkbox-group label { margin: 0; flex: 1; }
+  .checkbox-group input[type="checkbox"] { width: auto; flex-shrink: 0; transform: scale(1.2); margin-left: 10px; }
+  .buttons { margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .cancel-btn { background: #aaa; color: #fff; border-radius: 6px; padding: 12px 20px; cursor: pointer; border: none; }
+  .cancel-btn:hover { background: #888; }
+  button[type="submit"] { background: #339af0; color: #fff; border-radius: 6px; padding: 12px 20px; cursor: pointer; border: none; }
+  button[type="submit"]:hover { background: #1c7ed6; }
+  .error { color: red; margin-top: 5px; }
+  .success { color: green; margin-top: 10px; }
+  .spinner {
+  width: 36px;
+  height: 36px;
+  border: 4px solid #e0e0e0;
+  border-top: 4px solid #339af0;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+<script src="https://www.google.com/recaptcha/api.js?hl=de" async defer></script>
+</head>
+<body>
+
+<header>
+  <a href="index.html" title="Zurück zu den Integrationen">
+    <img src="images/mascot-logo.png" alt="Mascot Logo" style="cursor:pointer;">
+  </a>
+  <h1>MASCOT – E-Rechnung beantragen</h1>
+</header>
+
+<form id="integrationForm">
+  <p>Im Zuge der Einführung der E-Rechnung in Deutschland bieten wir Ihnen ab dem 1. Januar 2027 die folgenden Möglichkeiten an. Bitte wählen Sie Ihr gewünschtes Rechnungsformat und den Übertragungsweg aus.</p>
+  <label for="formatType">Rechnungsformat</label>
+  <select id="formatType" name="formatType" required>
+    <option value="">-- Rechnungsformat auswählen --</option>
+  </select>
+
+  <label>Nachrichtenarten</label>
+  <div id="messageTypes" class="checkbox-group"></div>
+
+  <label for="connectionType">Übertragungsweg</label>
+<select id="connectionType" disabled>
+  <option value="">-- Übertragungsweg auswählen --</option>
+</select>
+  <div id="connectionFields"></div>
+
+  <label>PDF-Rechnung</label>
+<div class="checkbox-group">
+  <div>
+    <label for="pdfAttachment">
+      PDF-Rechnung zusätzlich bereitstellen
+    </label>
+    <input type="checkbox" id="pdfAttachment" name="pdfAttachment">
+  </div>
+</div>
+
+<small style="color: #666;">
+  Bei Peppol und XRechnung wird die PDF-Rechnung als
+  Base64-kodierter Anhang eingebettet.
+  Bei ZUGFeRD sind die XML-Rechnungsdaten bereits
+  in der PDF-Datei enthalten.
+</small>
+  <label for="name">Ihr Name</label>
+  <input type="text" id="name" name="name" required>
+
+  <label for="company">Unternehmen</label>
+  <input type="text" id="company" name="company" required>
+
+  <label for="accountNumber">MASCOT Kundennummer (falls bekannt)</label>
+  <input type="text" id="accountNumber" name="accountNumber" placeholder="Optional"/>
+
+  <label for="email">E-Mail-Adresse</label>
+  <input type="email" id="email" name="email" required>
+
+  <label for="notes">Anmerkungen (optional)</label>
+  <textarea id="notes" name="notes" rows="4"></textarea>
+
+  <div class="g-recaptcha" data-sitekey="6Lf3nK4rAAAAACTVh8pHOhpShI8XK8ZZdg7mdwgJ"></div>
+
+  <div class="buttons">
+    <button type="button" class="cancel-btn" onclick="window.location.href='https://mascot-international.github.io/integration-docs/'">Abbrechen</button>
+    <button type="submit">Anfrage senden</button>
+  </div>
+  <div id="loadingSpinner" style="display:none; text-align:center; margin-top:15px;">
+  <div class="spinner"></div>
+  <div style="margin-top:8px;">Anfrage wird gesendet…</div>
+</div>
+  <div id="responseMessage"></div>
+</form>
+
+<script>
+let catalogData = {};
+const normalize = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+const allowedFormats = new Set(['zugferd', 'xrechnung', 'peppol']);
+const formatLabels = { zugferd: 'ZUGFeRD', xrechnung: 'XRechnung', peppol: 'Peppol' };
+const messageLabels = { invoice: 'Rechnung', invoic: 'Rechnung', creditnote: 'Gutschrift', creditmemo: 'Gutschrift', billing: 'Rechnung', peppolbisbilling: 'Peppol BIS Billing' };
+const connectionLabels = { EMAIL: 'E-Mail', PeppolNetwork: 'Peppol-Netzwerk', SFTP: 'SFTP', HTTP: 'HTTP / API', Nemhandel: 'Nemhandel' };
+
+// ---------- Load catalog ----------
+fetch('./catalog.json')
+  .then(res => {
+    if (!res.ok) throw new Error('Failed to load catalog.json');
+    return res.json();
+  })
+  .then(data => {
+    catalogData = data;
+    const formatSelect = document.getElementById('formatType');
+
+    // clear existing options except placeholder
+    formatSelect.innerHTML = '<option value="">-- Rechnungsformat auswählen --</option>';
+
+    data.categories.filter(cat => allowedFormats.has(normalize(cat.name))).forEach(cat => {
+      const option = document.createElement('option');
+      option.value = cat.name;
+      option.textContent = formatLabels[normalize(cat.name)];
+      formatSelect.appendChild(option);
+    });
+  })
+  .catch(err => {
+    console.error('Catalog load error:', err);
+    alert('Der Integrationskatalog konnte nicht geladen werden.');
+  });
+
+
+
+// ---------- Format → Nachrichtenarten ----------
+document.getElementById('formatType').addEventListener('change', function () {
+  const selected = this.value;
+  const msgContainer = document.getElementById('messageTypes');
+  msgContainer.innerHTML = '';
+  document.getElementById('connectionType').innerHTML =
+    '<option value="">-- Übertragungsweg auswählen --</option>';
+  document.getElementById('connectionType').disabled = true;
+  document.getElementById('connectionFields').innerHTML = '';
+
+  if (!selected) return;
+
+  const category = catalogData.categories.find(c => c.name === selected);
+  if (!category || !allowedFormats.has(normalize(category.name))) return;
+  category.formats.forEach(fmt => {
+    const div = document.createElement('div');
+    div.innerHTML = `
+      <label>${messageLabels[normalize(fmt.name)] || fmt.name}</label>
+      <input type="checkbox" name="messageTypes" value="${fmt.name}">
+    `;
+    msgContainer.appendChild(div);
+  });
+});
+
+// ---------- Nachrichtenarten → Übertragungswegs ----------
+document.getElementById('messageTypes').addEventListener('change', () => {
+  const format = document.getElementById('formatType').value;
+  const checked = [...document.querySelectorAll('input[name="messageTypes"]:checked')]
+    .map(c => c.value);
+
+  const select = document.getElementById('connectionType');
+  select.innerHTML = '<option value="">-- Übertragungsweg auswählen --</option>';
+  select.disabled = true;
+  document.getElementById('connectionFields').innerHTML = '';
+
+  if (!format || checked.length === 0) return;
+
+  const category = catalogData.categories.find(c => c.name === format);
+  const connections = new Set();
+
+  category.formats
+    .filter(f => checked.includes(f.name))
+    .forEach(f => f.connections.forEach(c => connections.add(c)));
+
+  connections.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = connectionLabels[c] || c;
+    select.appendChild(opt);
+  });
+
+  select.disabled = false;
+});
+
+// ---------- Connection → Dynamic Fields ----------
+document.getElementById('connectionType').addEventListener('change', function () {
+  const container = document.getElementById('connectionFields');
+  container.innerHTML = '';
+
+  switch (this.value) {
+    case 'PeppolNetwork':
+      container.innerHTML = `
+        <label>Peppol Scheme-ID (4 Zeichen)</label>
+        <input id="peppolPrefix" maxlength="4" minlength="4" pattern="[0-9]{4}" required>
+
+        <label>Peppol Teilnehmer-ID</label>
+        <input id="peppolOrg" required>
+      `;
+      break;
+
+    case 'SFTP':
+      container.innerHTML = `
+        <label>Eindeutige ID / GLN / EDI-Nummer</label>
+        <input id="customerId" required>
+
+        <label>Freizugebende IP-Adresse(n)</label>
+        <input id="whitelistIp">
+      `;
+      break;
+
+    case 'EMAIL':
+      container.innerHTML = `
+        <label>E-Mail-Adresse für den Rechnungsempfang</label>
+        <input id="customerId" type="email" required>
+      `;
+      break;
+
+    case 'Nemhandel':
+      container.innerHTML = `
+        <label>Dänische CVR- oder GLN-Nummer</label>
+        <input id="customerId" required>
+      `;
+      break;
+
+    case 'HTTP':
+      container.innerHTML = `
+        <label>API-Client-ID</label>
+        <input id="customerId" required>
+      `;
+      break;
+  }
+});
+
+// ----------------------- ZUGFeRD PDF autoticked as PDF
+  document.getElementById('formatType')
+    .addEventListener('change', function () {
+
+    const pdfAttachment =
+        document.getElementById('pdfAttachment');
+
+    const isZugferd = normalize(this.value) === 'zugferd';
+
+    pdfAttachment.checked = isZugferd;
+    pdfAttachment.disabled = isZugferd;
+});
+
+// ---------- Submit ----------
+document.getElementById('integrationForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+
+  const responseMessage = document.getElementById('responseMessage');
+  responseMessage.textContent = '';
+  responseMessage.className = '';
+
+  const formatType = document.getElementById('formatType').value;
+  const messages = [...document.querySelectorAll('input[name="messageTypes"]:checked')]
+    .map(c => c.value);
+  const connection = document.getElementById('connectionType').value;
+
+  const name = document.getElementById('name').value;
+  const company = document.getElementById('company').value;
+  const accountNumber = document.getElementById('accountNumber').value || null;
+  const email = document.getElementById('email').value;
+  const notes = document.getElementById('notes').value;
+  const recaptcha = grecaptcha.getResponse();
+
+  let customfield_10222 = null;
+  let customfield_10299 = null;
+
+  const customfield_11220 =
+    document.getElementById('pdfAttachment').checked
+    ? 'True'
+    : '';
+
+  if (!allowedFormats.has(normalize(formatType)) || messages.length === 0 || !connection) {
+    responseMessage.textContent = 'Bitte wählen Sie Rechnungsformat, Nachrichtenart und Übertragungsweg aus.';
+    responseMessage.className = 'error';
+    return;
+  }
+
+  if (!recaptcha) {
+    responseMessage.textContent = 'Bitte bestätigen Sie die Sicherheitsabfrage (reCAPTCHA).';
+    responseMessage.className = 'error';
+    return;
+  }
+
+  if (connection === 'PeppolNetwork') {
+    customfield_10222 =
+      document.getElementById('peppolPrefix').value +
+      ':' +
+      document.getElementById('peppolOrg').value;
+  }
+
+  if (connection === 'SFTP') {
+    customfield_10222 = document.getElementById('customerId').value;
+    customfield_10299 = document.getElementById('whitelistIp').value;
+  }
+
+  if (['EMAIL', 'Nemhandel', 'HTTP'].includes(connection)) {
+    customfield_10222 = document.getElementById('customerId').value;
+  }
+
+const submitBtn = this.querySelector('button[type="submit"]');
+const spinner = document.getElementById('loadingSpinner');
+
+submitBtn.disabled = true;
+submitBtn.style.opacity = '0.6';
+spinner.style.display = 'block';
+
+fetch('https://integration-docs-olive.vercel.app/api/jira-create', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    formatType,
+    messages,
+    connection,
+    customfield_10222,
+    customfield_10299,
+    customfield_10244: accountNumber,
+    customfield_11220,
+    name,
+    company,
+    email,
+    notes,
+    recaptcha
+  })
+})
+  .then(res => res.json())
+  .then(resp => {
+    responseMessage.textContent = resp.success
+      ? 'Ihre Anfrage wurde erfolgreich übermittelt!'
+      : 'Die Anfrage konnte nicht übermittelt werden.';
+    responseMessage.className = resp.success ? 'success' : 'error';
+
+    if (resp.success) {
+      this.reset();
+      document.getElementById('messageTypes').innerHTML = '';
+      document.getElementById('connectionType').innerHTML =
+        '<option value="">-- Übertragungsweg auswählen --</option>';
+      document.getElementById('connectionType').disabled = true;
+      document.getElementById('connectionFields').innerHTML = '';
+      document.getElementById('pdfAttachment').disabled = false;
+    }
+
+    grecaptcha.reset();
+  })
+  .catch(err => {
+    console.error(err);
+    responseMessage.textContent = 'Die Anfrage konnte nicht übermittelt werden.';
+    responseMessage.className = 'error';
+  })
+  .finally(() => {
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = '1';
+    spinner.style.display = 'none';
+  });
+});
+</script>
+
+</body>
+</html>
