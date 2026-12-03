@@ -1,5 +1,3 @@
-# TESTING PHASE (not live in PRODUCTION).
-
 # Mascot API Order – Documentation (JSON)
 
 This document explains the structure, rules, and configuration for **API Orders** sent to Mascot using **JSON format**.  
